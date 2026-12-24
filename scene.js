@@ -583,8 +583,16 @@ function frame(t) {
   for (const [x, y, v, s] of flakes) box(ctx, '#ffffff', (x + Math.sin(age / 1400 + y) * 3 + W) % W, (y + age / 1000 * v) % H, s, s);
 }
 
+// Phone browsers can report a height that includes the part under their own bars, so take the smallest one.
+function visibleSize() {
+  const v = window.visualViewport, page = document.documentElement;
+  return [page.clientWidth, Math.floor(Math.min(innerHeight, page.clientHeight, document.body.clientHeight || Infinity, v ? v.height * v.scale : Infinity))];
+}
+let measured = '';
 function resize() {
-  const dpr = devicePixelRatio || 1, w = innerWidth * dpr, h = innerHeight * dpr;
+  const dpr = devicePixelRatio || 1, [vw, vh] = visibleSize(), w = vw * dpr, h = vh * dpr;
+  measured = [vw, vh, dpr].join();
+  document.documentElement.style.setProperty('--vh', vh + 'px');
   const size = Math.max(1, Math.round(Math.min(w / 112, h / 200)));   // one art pixel, in screen pixels
   const zoom = Math.round(size * ZOOM) / size;   // keeps the art pixels square and sharp
   W = Math.ceil(w / size); H = Math.ceil(h / size);
@@ -607,6 +615,7 @@ const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let last = 0;
 function loop(now) {
   if (!canvas.isConnected) return;
+  if ([...visibleSize(), devicePixelRatio || 1].join() !== measured) resize();   // some phones change the size without telling the page
   // With reduced motion, jump to the end of the story. A hidden tab pauses it.
   if (now - last > (game ? 15 : 60)) { const dt = Math.min(now - last, 200); age += dt; if (started) clock = still && !game ? T.back + 3000 : clock + dt; if (game) stepGame(dt); last = now; frame(clock); }
   requestAnimationFrame(loop);
