@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1b1f4b">
+<title>Có một món quà cho em</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ephesis&family=VT323&display=swap">
+<style>
+/* scene.js draws the pixel art; --px is the size of one art pixel */
+* { box-sizing:border-box; margin:0; }
+[hidden] { display:none !important; }
+html, body { height:100%; overflow:hidden; background:#1b1f4b; }
+body, button { font-family:VT323,ui-monospace,monospace; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#wrap { position:fixed; inset:0; overflow:hidden; }
+#wrap.game { touch-action:none; user-select:none; -webkit-user-select:none; }
+#scene { position:absolute; inset:0; image-rendering:pixelated; transition:transform .8s steps(8); }
+#scene.near { transform:scale(var(--zoom)); }
+h1 { position:absolute; inset:calc(var(--px)*9) 0 auto; text-align:center; font:calc(var(--px)*16)/.8 VT323,monospace; color:#ffe9a8;
+  --o:var(--px); text-shadow:var(--o) 0 #6b2f45,calc(var(--o)*-1) 0 #6b2f45,0 calc(var(--o)*-1) #6b2f45,0 var(--o) #6b2f45,var(--o) var(--o) #6b2f45,calc(var(--o)*-1) var(--o) #6b2f45,0 calc(var(--o)*2) #3d1b33,var(--o) calc(var(--o)*2) #3d1b33,calc(var(--o)*-1) calc(var(--o)*2) #3d1b33; }
+h1 span { display:block; }
+
+/* Stepped corners, like a game text box */
+.pixel { --edge:#4a2a26; border:0; box-shadow:calc(var(--px)*-1) 0 var(--edge),var(--px) 0 var(--edge),0 calc(var(--px)*-1) var(--edge),0 var(--px) var(--edge); }
+#bubble { position:absolute; bottom:var(--head); left:50%; translate:-50%; width:max-content; max-width:calc(var(--px)*104); padding:calc(var(--px)*2) calc(var(--px)*4);
+  text-align:center; text-wrap:balance; background:#fff1d0; color:#4a2a26; font-size:calc(var(--px)*10); line-height:.9; }
+#bubble:empty { display:none; }
+#bubble span { visibility:hidden; }
+#bubble::after { content:""; position:absolute; top:100%; left:calc(50% - var(--px)*16); width:calc(var(--px)*3); height:calc(var(--px)*4); background:var(--edge); }
+.game #bubble { bottom:auto; top:calc(var(--px)*28); left:calc(50% - var(--px)*8); max-width:calc(var(--px)*82); }
+.game #bubble::after { display:none; }
+.play { display:flex; align-items:center; justify-content:center; gap:calc(var(--px)*4); padding:calc(var(--px)*3) calc(var(--px)*8) calc(var(--px)*4);
+  background:linear-gradient(#ffd66b 0 var(--px),#e8923c 0 calc(100% - var(--px)*2),#b5602c 0); color:#fff8e0; font-size:calc(var(--px)*13); line-height:1; white-space:nowrap;
+  text-shadow:0 var(--px) #8a4420; cursor:pointer; animation:blink 1s steps(1) infinite; }
+.play::before { content:""; width:calc(var(--px)*8); height:calc(var(--px)*9); background:currentColor;
+  clip-path:polygon(0 0,25% 0,25% 11%,50% 11%,50% 22%,75% 22%,75% 33%,87% 33%,87% 44%,100% 44%,100% 56%,87% 56%,87% 67%,75% 67%,75% 78%,50% 78%,50% 89%,25% 89%,25% 100%,0 100%); }
+.play:focus-visible, #sound:focus-visible { outline:var(--px) solid #fff; outline-offset:calc(var(--px)*2); }
+#start { position:absolute; top:calc(74% + var(--px)*11); left:50%; translate:-50%; }
+.game #start { top:calc(80% + var(--px)*7); }
+#sound { position:absolute; top:calc(var(--px)*4); left:calc(var(--px)*4); min-height:2.75rem; padding:0 calc(var(--px)*4); background:#5f4596; color:#fff8e0; font-size:1.35rem; cursor:pointer; }
+@keyframes blink { 50% { filter:brightness(1.22); } }
+
+/* Cutscene: photos to swipe, then his letter */
+#cutscene { width:100%; max-width:none; height:100dvh; max-height:none; padding:calc(var(--px)*6) 0; border:0; background:#27296a; color:#4a2a26; overflow:hidden; }
+#cutscene[open] { display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:calc(var(--px)*6); animation:iris .7s steps(10); }
+#cutscene.last { background:#1b1f4b99; }
+body:has(#cutscene.last[open]) #start { visibility:hidden; }
+#cutscene::backdrop { background:#1b1f4b; }
+#cutscene.last::backdrop { background:none; }
+@keyframes iris { from { clip-path:circle(0); } to { clip-path:circle(75%); } }
+#photos { flex:none; display:flex; align-items:center; gap:calc(var(--px)*6); max-width:100%; padding:calc(var(--px)*2) calc(var(--px)*8); overflow-x:auto; scroll-snap-type:x mandatory; }
+#photos:empty { display:none; }
+#photos img { flex:none; scroll-snap-align:center; width:auto; height:auto; max-width:min(78vw,34rem); max-height:46dvh; border:calc(var(--px)*2) solid #fff1d0; background:#fff1d0; }
+#letter { --edge:#4a2a26; flex:0 1 auto; min-height:5rem; overflow-y:auto; width:min(100% - var(--px)*14,36rem); padding:1rem 1.1rem; background:#fff1d0; font-size:1.6rem; line-height:1.15; white-space:pre-wrap; overflow-wrap:anywhere; }
+#letter .sign { display:block; width:max-content; max-width:100%; margin:.6rem .4rem .3rem auto; padding-bottom:.5rem; rotate:-4deg; text-align:center; color:#2b3a78; font:2.1rem/1.15 Ephesis,cursive;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none' fill='none' stroke='%232b3a78' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M8 10C60 1 130 2 192 5 150 5 100 8 70 14'/%3E%3C/svg%3E") bottom/100% .8rem no-repeat; }
+#next { flex:none; font-size:calc(var(--px)*11); }
+@media (prefers-reduced-motion:reduce) { #scene { transition:none; } .play, #cutscene[open] { animation:none; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <h1 id="title"><span>Merry</span> <span>AnniChristmas</span></h1>
+  <p id="bubble" class="pixel" aria-hidden="true"></p>
+  <p id="status" class="sr" role="status"></p>
+  <button id="sound" class="pixel" hidden>Bật nhạc</button>
+  <button id="start" class="play pixel">Gõ cửa</button>
+</div>
+<dialog id="cutscene" aria-label="Thư của anh">
+  <div id="photos"></div>
+  <p id="letter" class="pixel" tabindex="0"></p>
+  <button id="next" class="play pixel" autofocus></button>
+</dialog>
+<audio id="song" preload="auto" loop></audio>
+<script src="scene.js"></script>
+<script src="gift.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+if (gift.song) { $('song').src = 'song.mp3'; $('song').volume = 0.6; }
+
+// The catch sound is stored inside gift.js and played with Web Audio, so it is instant and can overlap.
+let audio, catchSound;
+function startSound() {
+  if (gift.song) { $('song').play().catch(() => {}); $('sound').hidden = false; }
+  if (!gift.catchSound || !window.AudioContext) return;
+  audio = new AudioContext();
+  audio.resume();
+  audio.decodeAudioData(Uint8Array.from(atob(gift.catchSound), (c) => c.charCodeAt(0)).buffer).then((s) => { catchSound = s; }, () => {});
+}
+function playCatch() {
+  if (!catchSound) return;
+  const source = audio.createBufferSource();
+  source.buffer = catchSound;
+  source.connect(audio.destination);
+  source.start();
+}
+// The last letter has its own song. It stays off if she turned the music off.
+let ending = false;
+function playEnding() {
+  if (!gift.ending || ending) return;
+  ending = true;
+  const on = !$('song').paused;
+  $('song').src = 'ending.mp3';
+  if (on) $('song').play().catch(() => {});
+}
+// Pause the music when she leaves the page, and continue when she comes back.
+let resume = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { resume = !$('song').paused; $('song').pause(); } else if (resume) $('song').play().catch(() => {});
+});
+
+let speech = 0;
+function hush() { speech++; $('bubble').textContent = ''; }
+async function say(msg) {
+  hush();
+  const mine = speech;
+  $('status').textContent = msg;
+  for (let i = calm ? msg.length : 1; i <= msg.length && mine === speech; i++) {
+    // The rest of the words are there but hidden, so the box keeps its size.
+    const rest = document.createElement('span');
+    rest.textContent = msg.slice(i);
+    $('bubble').replaceChildren(msg.slice(0, i), rest);
+    await wait(50);
+  }
+  return mine;
+}
+
+function show(letter, photos, button, signature) {
+  hush();
+  $('photos').replaceChildren(...photos.map((src, i) => Object.assign(new Image(), { src, alt: `Ảnh của tụi mình ${i + 1}` })));
+  $('letter').textContent = letter;
+  if (signature) $('letter').append(Object.assign(document.createElement('span'), { className: 'sign', textContent: signature }));
+  $('next').textContent = button;
+  $('cutscene').classList.toggle('last', !!game.won);   // the celebration stays visible behind the last letter
+  $('cutscene').showModal();
+  $('photos').scrollLeft = $('letter').scrollTop = 0;
+}
+// Called by scene.js when she reaches a checkpoint.
+function checkpoint(n) {
+  const { letter, photos } = gift.checkpoints[n - 1];
+  show(letter, photos, n < STOPS ? 'Chơi tiếp' : 'Mở khóa tim');
+}
+function gameWon() {
+  if (gift.ending) new Audio('ending.mp3').preload = 'auto';   // so the song is ready when she opens the letter
+  say('Em mở khóa được trái tim anh rồi!');
+  $('start').textContent = 'Đọc thư';
+  setTimeout(() => { $('start').hidden = false; $('start').focus(); }, 1800);
+}
+$('next').addEventListener('click', () => $('cutscene').close());
+$('cutscene').addEventListener('close', () => { if (game.won) say('Giáng sinh vui vẻ nhé em!'); else resumeGame(); });
+
+function showStart() { $('start').textContent = 'Bắt đầu'; $('start').hidden = false; }
+$('start').addEventListener('click', async () => {
+  if (!started) { started = true; $('start').hidden = true; return startSound(); }
+  if (game) { playEnding(); return show(gift.letter, [], 'Đóng thư', gift.signature); }
+  $('title').hidden = $('start').hidden = true;
+  $('wrap').classList.add('game');
+  startGame();
+  const mine = await say('Kéo anh qua lại để hứng tim, mèo, bánh, trà sữa và phở bò nha!');
+  await wait(2500);
+  if (mine === speech) hush();
+});
+
+const steer = (e) => { if (game) game.target = e.clientX / $('scene').clientWidth * W; };
+$('wrap').addEventListener('pointerdown', steer);
+$('wrap').addEventListener('pointermove', steer);
+for (const type of ['keydown', 'keyup']) addEventListener(type, (e) => {
+  const side = { ArrowLeft:-1, ArrowRight:1 }[e.key];
+  if (!game || !side) return;
+  if (type === 'keydown') game.keys = side; else if (game.keys === side) { game.keys = 0; game.target = game.x; }
+});
+$('sound').addEventListener('click', () => $('song').paused ? $('song').play() : $('song').pause());
+$('song').addEventListener('play', () => { $('sound').textContent = 'Tắt nhạc'; });
+$('song').addEventListener('pause', () => { $('sound').textContent = 'Bật nhạc'; });
+</script>
+</body>
+</html>
