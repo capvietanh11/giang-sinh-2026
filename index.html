@@ -166,6 +166,7 @@ $('start').addEventListener('click', async () => {
   $('title').hidden = $('start').hidden = true;
   $('wrap').classList.add('game');
   startGame();
+  for (const { photos } of gift.checkpoints) for (const src of photos) new Image().src = src;   // ready before she reaches the stars
   const mine = await say('Kéo anh qua lại để hứng tim, mèo, bánh, trà sữa và phở bò nha!');
   await wait(2500);
   if (mine === speech) hush();
